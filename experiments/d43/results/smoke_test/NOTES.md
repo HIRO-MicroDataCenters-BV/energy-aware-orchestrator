@@ -5,10 +5,10 @@ OrchestrationProfile with energy awareness on.
 
 | UTC | Event | Source |
 |---|---|---|
-| 15:10:32 | Synthetic supply visible in EMS: current slot 75.6 W (Feed A only), 18:00 slot 336 W | EMS `/future/forecast` |
+| 15:10:32 | Synthetic supply visible in EMS: current slot 75.6 W (Feed B only), 18:00 slot 336 W | EMS `/future/forecast` |
 | ~15:10:41 | EAO decision `Scheduled`, slot 18:00Z, currentSlotAvailableWatts 75.6 | CR status |
 | 15:10:45 | Pod rejected: "energy gate: ... held until 2026-11-17T18:00:00Z" | pod PodScheduled condition |
-| 15:11:10 | Feed B restored (current slot 168 W) pushed to grid-stub | harness |
+| 15:11:10 | Feed A restored (current slot 168 W) pushed to grid-stub | harness |
 | ~15:11:41 | EAO decision `DeployImmediately`, currentSlotAvailableWatts 168 (+31 s) | CR status (polled every 3 s) |
 | 15:16:16 | Pod scheduled on sample-worker | pod PodScheduled condition |
 

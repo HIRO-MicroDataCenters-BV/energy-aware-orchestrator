@@ -4,8 +4,8 @@ Run S1-S3 starts at **17:15:00 UTC (18:15 CET)** and ends at 18:20 UTC (19:20 CE
 
 | Phase | UTC | CET | Synthetic supply (current slot) |
 |---|---|---|---|
-| S1 normal | 17:15-17:30 | 18:15-18:30 | 168 W (Feed A 75.6 + Feed B 92.4) |
-| S2 contingency (Feed B lost) | 17:30-17:50 | 18:30-18:50 | 75.6 W (45 %) |
+| S1 normal | 17:15-17:30 | 18:15-18:30 | 168 W (Feed A 92.4 + Feed B 75.6) |
+| S2 contingency (Feed A lost) | 17:30-17:50 | 18:30-18:50 | 75.6 W (45 %) |
 | S3a recovery | 17:50-18:00 | 18:50-19:00 | 168 W |
 | S3b surplus slot (next 6 h slot) | 18:00-18:20 | 19:00-19:20 | 336 W |
 

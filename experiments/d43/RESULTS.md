@@ -65,16 +65,21 @@ changes. The runs use real time instead:
 - The EAO run starts 45 min before a real 6 h UTC boundary (18:00 UTC), so the "surplus" window is the EAO's real next slot.
 
 ### Synthetic supply profile (`profiles/supply_profile.json`, SYNTHETIC)
-Two providers, `d43-feed-a` and `d43-feed-b`, model Feed A and Feed B. Values are
-in watts on the same scale as Kepler's per-pod estimates (section 3.4).
+Two feeds are modelled:
+- **Feed A** is the main feed (it also supplies other loads) and is the one lost in the contingency.
+- **Feed B** is the fallback feed and keeps supplying 75.6 W.
+
+In the raw data and scripts, Feed A is the provider `d43-feed-b` (`feed_b_w`) and Feed B is `d43-feed-a` (`feed_a_w`); this applies to `profiles/supply_profile.json` and the harness logs. Values are in watts on the same scale as Kepler's per-pod estimates (section 3.4).
+
+Feed labels were swapped after the run to match the demonstrator (lost feed = Feed A); all numerical values are unchanged.
 
 | Window (min from start) | Feed A | Feed B | Total |
 |---|---|---|---|
-| 0-15 normal (S1) | 75.6 W | 92.4 W | 168 W |
-| 15-35 contingency, Feed B lost (S2) | 75.6 W | 0 W | 75.6 W (45 %) |
-| 35-45 recovery (S3a) | 75.6 W | 92.4 W | 168 W |
+| 0-15 normal (S1) | 92.4 W | 75.6 W | 168 W |
+| 15-35 contingency, Feed A lost (S2) | 0 W | 75.6 W | 75.6 W (45 %) |
+| 35-45 recovery (S3a) | 92.4 W | 75.6 W | 168 W |
 | 45-65 next 6 h slot, surplus (S3b) | 168 W | 168 W | 336 W |
-| later slots (forecast only) | 75.6 / 75.6 / 75.6 W | 50.4 / 92.4 / 92.4 W | 126 / 168 / 168 W |
+| later slots (forecast only) | 50.4 / 92.4 / 92.4 W | 75.6 / 75.6 / 75.6 W | 126 / 168 / 168 W |
 
 ### Workload set (`profiles/workloads.json`, seed 42)
 - 9 workloads, each a CPU busy loop (`python:3.11-slim`, 1 core per pod, request = limit = 1 CPU):
@@ -113,14 +118,14 @@ All times are seconds from run start (t0 = 17:15:00 UTC). Sources:
 | t (s) | UTC | What happened |
 |---|---|---|
 | 0-596 | 17:15-17:25 | c1 (Critical), p1 and p2 (Preferred): `DeployImmediately`, started within 1-3 s. o1 (Optional, submitted at 549 s): `Scheduled` for the 18:00 slot (336 W). Both its pods were rejected by the energy gate at 550 s. |
-| 900.4 | 17:30:00 | **Contingency**: Feed B is set to 0 W, so 75.6 W is left. |
+| 900.4 | 17:30:00 | **Contingency**: Feed A is set to 0 W, so 75.6 W is left. |
 | 922.9 | 17:30:23 | The EMS reports 75.6 W for the current slot. |
 | 924.0-929.1 | 17:30:24-29 | p1 and p2 are re-evaluated to `Scheduled` for 18:00 (75.6 W < 84 W). p1 had already completed. **p2's two pods keep running until they finish at 1077 s**, because the EAO does not stop running pods. |
 | 1040.7-1043 | 17:32:20-23 | c2 (Critical) is submitted during the contingency and is `DeployImmediately`. Its pod runs 2 s later. |
 | 1089-1093 | 17:33 | o2 is `Scheduled` for 18:00, and its pods are held. |
 | 1330-1334 | 17:37 | p3 is **postponed**: `Scheduled` for 18:00 ("first sufficient energy slot", 336 W), and its pods are held. |
 | 1785-1786 | 17:44:45 | p4 is **postponed** in the same way. |
-| 2100.9 | 17:50:01 | **Recovery**: Feed B is restored, back to 168 W. |
+| 2100.9 | 17:50:01 | **Recovery**: Feed A is restored, back to 168 W. |
 | 2119.3-2144.9 | 17:50:19-45 | All four Preferred CRs are back to `DeployImmediately` (168 W >= 84 W). |
 | 2251-2252 | 17:52:31-32 | **p3 and p4 pods are scheduled.** That is 151 s after the supply came back and 107 s after the last CR change (scheduler re-queue latency; see section 7). |
 | 2313-2314 | 17:53:33 | o3 is submitted and `Scheduled` for 18:00. |
@@ -170,7 +175,7 @@ Conventions used throughout:
   - With the EAO, declared energy in the contingency window halves (63.4 to 30.4 Wh), and declared energy in the surplus slot doubles (30.8 to 64.4 Wh).
   - CPU core-minutes (cAdvisor, independent of Kepler) show the same shift: contingency 80.9 to 43.0, surplus 42.1 to 86.0.
 - **What still exceeds supply in the contingency.**
-  - p2 was already running when Feed B was lost and was not stopped (no preemption). It finished 3 min into the contingency.
+  - p2 was already running when Feed A was lost and was not stopped (no preemption). It finished 3 min into the contingency.
   - After that, the only load was the two Critical workloads: 2 × 42 W = 84 W against 75.6 W. The EAO always admits Critical workloads, so every contingency sample still exceeds supply in both runs.
 - **Why exceedance time does not fall.**
   - At recovery the EAO released p3 and p4 together. Each passes its own check (84 W ≤ 168 W). Together with the Critical workloads, the declared demand was 252 W against 168 W for 7 min (14 samples in `S1-S3_eao/timeseries.csv`).
@@ -188,11 +193,11 @@ figures come from the local kind testbed with the synthetic supply profile,
 not from the Bachmann site.
 
 **F1 (`F1_available_vs_demand.png`): available power vs. demand.**
-The synthetic available-power profile (black step: 168 W normal; 75.6 W while Feed B is lost, 15-35 min; 168 W recovery; 336 W in the next 6 h slot from 45 min) is plotted against the demand of the S0 baseline (grey, default scheduler, no EAO) and of S1-S3 with the EAO (purple).
+The synthetic available-power profile (black step: 168 W normal; 75.6 W while Feed A is lost, 15-35 min; 168 W recovery; 336 W in the next 6 h slot from 45 min) is plotted against the demand of the S0 baseline (grey, default scheduler, no EAO) and of S1-S3 with the EAO (purple).
 - (a) Declared demand: the sum of `spec.energyConsumption` over workloads with running pods.
 - (b) Kepler-estimated power of the experiment pods. These are model estimates, scraped every 60 s with `rate` over 2 min.
 
-The pale red band marks the contingency (Feed B lost) and the pale blue band the surplus slot.
+The pale red band marks the contingency (Feed A lost) and the pale blue band the surplus slot.
 Source: `results/S0_baseline/timeseries.csv`, `results/S1-S3_eao/timeseries.csv`.
 
 **F2 (`F2_power_by_class.png`): Kepler-estimated power by priority class.**

@@ -21,7 +21,7 @@ from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Patch
 CLASS_COLOR = {"Critical": "#2a78d6", "Preferred": "#eb6834", "Optional": "#1baf7a"}
 INK, INK2, MUTED = "#0b0b0b", "#52514e", "#8a8985"
 S0_COLOR, EAO_COLOR = "#8a8985", "#6250d6"
-# Context bands: pale red = Feed B lost, pale blue = surplus slot. Red vs blue
+# Context bands: pale red = Feed A lost, pale blue = surplus slot. Red vs blue
 # stays distinct under red-green colour blindness; dashed edges add a second cue.
 SHADE, SHADE2, BAND_EDGE = "#f6d6d1", "#d9e7f7", "#9a9893"
 BOX_FILL = "#f4f3f0"  # neutral fill for harness-side boxes in F5
@@ -52,7 +52,7 @@ def shade(ax, profile, label=True):
         ax.axvline(x, color=BAND_EDGE, lw=0.7, ls=(0, (3, 2)), zorder=0.5)
     if label:
         ymax = ax.get_ylim()[1]
-        ax.text((lo + hi) / 2, ymax * 0.97, "Feed B lost\n(contingency)", ha="center", va="top", fontsize=7, color=INK2)
+        ax.text((lo + hi) / 2, ymax * 0.97, "Feed A lost\n(contingency)", ha="center", va="top", fontsize=7, color=INK2)
         ax.text((lo2 + hi2) / 2, ymax * 0.97, "surplus slot\n(next 6 h slot)", ha="center", va="top", fontsize=7, color=INK2)
 
 
@@ -136,7 +136,7 @@ def f3(s0_ev, eao_ev, profile, out):
     handles = [Patch(color=CLASS_COLOR[c], label=f"{c} (running)") for c in CLASSES]
     handles += [Patch(facecolor="white", edgecolor=INK2, hatch="////", label="Submitted, waiting (postponed/deferred)"),
                 Line2D([0], [0], color=INK, lw=1.4, label="Submit time"),
-                Patch(color=SHADE, label="Contingency (Feed B lost)"), Patch(color=SHADE2, label="Surplus slot")]
+                Patch(color=SHADE, label="Contingency (Feed A lost)"), Patch(color=SHADE2, label="Surplus slot")]
     fig.legend(handles=handles, loc="lower center", ncol=4, bbox_to_anchor=(0.5, 0.0))
     fig.tight_layout(rect=(0, 0.09, 1, 1))
     fig.savefig(out / "F3_workload_timeline.png")
